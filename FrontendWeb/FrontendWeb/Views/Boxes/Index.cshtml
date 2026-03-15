@@ -1,0 +1,122 @@
+﻿@model List<FrontendWeb.Models.BoxViewModel>
+@{
+    ViewData["Title"] = "Boxes";
+    int userRole = ViewBag.UserRole ?? 0; //null
+    int? searchId = ViewBag.SearchId as int?;
+
+    double centerLat = 49; 
+    double centerLon = 18;
+    int zoom = 10;
+
+}
+
+<div class="container mt-5 mb-5">
+    <h2 class="mb-4">Boxes List</h2>
+
+    <form class="row mb-4" method="post" asp-action="Search" id="searchForm">
+        <div class="col-md-4">
+            <input type="number" name="searchId" class="form-control" placeholder="Enter ID to search"
+                   value="@(searchId ?? 0)" min="0" max="2147483647" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100" id="searchButton">Search</button>
+        </div>
+    </form>
+
+    @if (userRole == 1)
+    {
+        <form class="row mb-4" method="post" asp-action="Create">
+            <div class="col-md-3">
+                <input type="text" name="Name" class="form-control" placeholder="Box Name" pattern="^[A-Za-z0-9\s\-]{3,50}$" required />
+            </div>
+            <div class="col-md-3">
+                <input type="number" step="any" name="Latitude" class="form-control" placeholder="Latitude"
+                       min="-90" max="90" required />
+            </div>
+            <div class="col-md-3">
+                <input type="number" step="any" name="Longitude" class="form-control" placeholder="Longitude"
+                       min="-180" max="180" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Add</button>
+            </div>
+        </form>
+
+    }
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var box in Model)
+            {
+                <tr>
+                    <td>@box.Id</td>
+                    <td>
+                        <input type="text" name="Name" value="@box.Name" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@box.Id" pattern="^[A-Za-z0-9\s\-]{3,50}$" required />
+                    </td>
+                    <td>
+                        <input type="number" step="any" name="Latitude" value="@box.Latitude" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@box.Id" min="-90" max="90" required />
+                    </td>
+                    <td>
+                        <input type="number" step="any" name="Longitude" value="@box.Longitude" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@box.Id" min="-180" max="180" required />
+                    </td>
+                    <td class="d-flex gap-2">
+
+                        <form method="post" asp-action="Update" id="form-@box.Id" class="m-0 p-0">
+                            <input type="hidden" name="Id" value="@box.Id" />
+                            <button type="submit" class="btn btn-primary btn-sm" @(userRole == 1 ? "" : "disabled")>Update</button>
+                        </form>
+                        <form method="post" asp-action="Delete" class="m-0 p-0">
+                            <input type="hidden" name="id" value="@box.Id" />
+                            <button type="submit" class="btn btn-danger btn-sm" @(userRole == 1 ? "" : "disabled")>Delete</button>
+                        </form>
+                        
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div style="margin-top: 20px;">
+    <div id="map" style="width: 100%; height: 500px;"></div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    var map = L.map('map').setView([@centerLat, @centerLon], @zoom);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    @foreach (var box in Model.Where(b => b.Latitude >= -90 && b.Latitude <= 90 && b.Longitude >= -180 && b.Longitude <= 180))
+    {
+        @: L.marker([@box.Latitude, @box.Longitude]).addTo(map)
+        @:     .bindPopup('Box ID: @box.Id<br>Name: @box.Name');
+    }
+</script>
+
+@{
+    var errorMessage = TempData["ErrorMessage"];
+}
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+

@@ -1,0 +1,136 @@
+﻿@model FrontendWeb.Models.ShipmentCombinedViewModel
+
+@{
+    ViewData["Title"] = "Shipments";
+    int userRole = ViewBag.UserRole ?? 0;
+    int? searchId = ViewBag.SearchId as int?;
+    var statsData = Model.StatsData ?? new List<FrontendWeb.Models.ShipmentStatsViewModel>();
+    var shipments = Model.Shipments ?? new List<FrontendWeb.Models.ShipmentViewModel>();
+}
+
+Shipments List
+
+<form class="row mb-4" method="post" asp-action="Search">
+    <div class="col-md-4">
+        <input type="number" name="searchId" class="form-control" placeholder="Enter ID to search" value="@(searchId ?? 0)" min="0" max="2147483647" required />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (userRole == 1)
+{
+    <form class="row mb-4" method="post" asp-action="Create">
+        <div class="col-md-3">
+            <input type="number" name="LockerId" class="form-control" placeholder="Locker ID" min="0" max="2147483647" required />
+        </div>
+        <div class="col-md-3">
+            <input type="email" name="CustomerEmail" class="form-control" placeholder="Customer Email" pattern="^[a-zA-Z0-9.!#$%&'*+/=?^_\{|}~-]+?.[a-zA-Z]{2,}$"  required />
+        </div>
+        <div class="col-md-2">
+            <select name="Type" class="form-select" required>
+                <option value="0">Delivery</option>
+                <option value="1">Sending</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="Price" step="0.01" class="form-control" placeholder="Price" min="0" max="1000000" required />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-success w-100">Add</button>
+        </div>
+    </form>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Locker ID</th>
+            <th>Customer Email</th>
+            <th>Inserted At</th>
+            <th>Picked Up At</th>
+            <th>Type</th>
+            <th>Price</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var shipment in shipments)
+        {
+            <tr>
+                <td>@shipment.Id</td>
+                <td>
+                    <input type="number" name="LockerId" value="@shipment.LockerId" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@shipment.Id" min="0" max="2147483647" required />
+                </td>
+                <td>
+                    <input type="email" name="CustomerEmail" value="@shipment.CustomerEmail" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@shipment.Id" pattern="^[a-zA-Z0-9.!#$%&'*+/=?^_\{|}~-]+?.[a-zA-Z]{2,}$"  required/>
+                </td>
+                <td>@shipment.InsertedAt.ToLocalTime().ToString("g")</td>
+                <td>@(shipment.PickedUpAt?.ToLocalTime().ToString("g") ?? "-")</td>
+                <td>
+                    <select name="Type" class="form-select form-select-sm" @(userRole == 1 ? "" : "disabled") form="form-@shipment.Id">
+                        <option value="0" selected="@(shipment.Type == 0)">Delivery</option>
+                        <option value="1" selected="@(shipment.Type == 1)">Sending</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="number" name="Price" value="@shipment.Price" step="0.01" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@shipment.Id" min="0" max="1000000" required />
+                </td>
+                <td class="d-flex gap-2">
+                        <form method="post" asp-action="Update" id="form-@shipment.Id" class="m-0 p-0">
+                            <input type="hidden" name="Id" value="@shipment.Id" />
+                        <button type="submit" class="btn btn-primary btn-sm" @(userRole == 1 ? "" : "disabled")>Update</button>
+                        </form>
+                        <form method="post" asp-action="Delete" class="m-0 p-0">
+                            <input type="hidden" name="id" value="@shipment.Id" />
+                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this shipment?')" @(userRole == 1 ? "" : "disabled")>Delete</button>
+                        </form>
+                        <form method="post" asp-action="PickUp" class="m-0 p-0">
+                            <input type="hidden" name="id" value="@shipment.Id" />
+                            <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Are you sure you want to pick up this shipment?')" @(userRole == 1 ? "" : "disabled")>Pick Up</button>
+                        </form>
+                    
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (statsData.Any())
+{
+    <div class="card card-body bg-light mt-4">
+        <h3>Locker Shipment Statistics (Last Month)</h3>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Locker ID</th>
+                    <th>Sent Count</th>
+                    <th>Picked Up Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var stat in statsData)
+                {
+                    <tr>
+                        <td>@stat.LockerId</td>
+                        <td>@stat.SentCount</td>
+                        <td>@stat.PickedUpCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@{ var errorMessage = TempData["ErrorMessage"];}
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+

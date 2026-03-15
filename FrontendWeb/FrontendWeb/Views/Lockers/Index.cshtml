@@ -1,0 +1,159 @@
+﻿@model FrontendWeb.Models.LockerCombinedViewModel
+
+@{
+    ViewData["Title"] = "Lockers";
+    var userRole = Model.UserRole;
+    var searchId = Model.SearchId;
+    var historyId = Model.HistoryLockerId;
+    var historyData = Model.HistoryData ?? new List<FrontendWeb.Models.LockerHistory>();
+}
+
+<div class="container mt-5 mb-5">
+    <h2 class="mb-4">Lockers List</h2>
+
+    <form class="row mb-4" method="post" asp-action="Search">
+        <div class="col-md-4">
+            <input type="number" name="searchId" class="form-control" placeholder="Enter ID to search" value="@(searchId ?? 0)" min="0" max="2147483647" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+
+        </div>
+    </form>
+
+    @if (userRole == 1)
+    {
+        <form class="row mb-4" method="post" asp-action="Create">
+            <div class="col-md-3">
+                <input type="number" name="BoxId" class="form-control" placeholder="Box ID" min="0" max="2147483647" required />
+            </div>
+            <div class="col-md-3">
+                <select name="State" class="form-select">
+                    <option value="0">Empty</option>
+                    <option value="1">Awaiting Pickup</option>
+                    <option value="2">Awaiting Dispatch</option>
+                    <option value="3">Broken</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Add</button>
+            </div>
+        </form>
+    }
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Box ID</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var locker in Model.Lockers)
+            {
+                <tr>
+                    <td>@locker.Id</td>
+                    <td>
+                        <input type="number" name="BoxId" value="@locker.BoxId" class="form-control form-control-sm" @(userRole == 1 ? "" : "readonly") form="form-@locker.Id" min="0" max="2147483647" required/>
+                    </td>
+                    <td>
+                        <select name="State" class="form-select form-select-sm" @(userRole == 1 ? "" : "disabled") form="form-@locker.Id">
+                            <option value="0" selected="@(locker.State == 0)">Empty</option>
+                            <option value="1" selected="@(locker.State == 1)">Awaiting Pickup</option>
+                            <option value="2" selected="@(locker.State == 2)">Awaiting Dispatch</option>
+                            <option value="3" selected="@(locker.State == 3)">Broken</option>
+                        </select>
+                    </td>
+                    <td class="d-flex gap-2">
+                        <form method="post" asp-action="Update" id="form-@locker.Id" class="m-0 p-0">
+                            <input type="hidden" name="Id" value="@locker.Id" />
+                            <button type="submit" class="btn btn-primary btn-sm" @(userRole == 1 ? "" : "disabled")>Update</button>
+                        </form>
+                        <form method="post" asp-action="Delete" class="m-0 p-0">
+                            <input type="hidden" name="id" value="@locker.Id" />
+                            <button type="submit" class="btn btn-danger btn-sm" @(userRole == 1 ? "" : "disabled")>Delete</button>
+                        </form>
+                        <form method="post" asp-action="ShowHistory" class="m-0 p-0">
+                            <input type="hidden" name="historyId" value="@locker.Id" />
+                            <button type="submit" class="btn btn-info btn-sm">Show History</button>
+                        </form>
+                    </td>
+
+                </tr>
+
+
+
+                @if (historyId == locker.Id && historyData.Any())
+                {
+                    <tr>
+                        <td colspan="4">
+                            <div class="card card-body bg-light mt-2 mb-2">
+                                <h6>History for Locker ID: @locker.Id</h6>
+                                <table class="table table-bordered table-sm mb-0">
+                                    <thead class="table-secondary">
+                                        <tr>
+                                            <th style="width: 30%;">State</th>
+                                            <th>Changed At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var history in historyData)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    @{
+                                                        string stateText;
+
+                                                        if (history.State == 0)
+                                                        {
+                                                            stateText = "Empty";
+                                                        }
+                                                        else if (history.State == 1)
+                                                        {
+                                                            stateText = "ToPickUp";
+                                                        }
+                                                        else if (history.State == 2)
+                                                        {
+                                                            stateText = "ToSend";
+                                                        }
+                                                        else if (history.State == 3)
+                                                        {
+                                                            stateText = "Faulty";
+                                                        }
+                                                        else
+                                                        {
+                                                            stateText = "Unknown";
+                                                        }
+                                                    }
+
+                                                    @stateText
+
+                                                </td>
+                                                <td>@history.ChangedAt</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+
+    </table>
+</div>
+
+@{
+    var errorMessage = TempData["ErrorMessage"];
+}
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

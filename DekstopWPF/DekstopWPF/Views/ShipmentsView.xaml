@@ -1,0 +1,147 @@
+﻿<UserControl x:Class="DekstopWPF.Views.ShipmentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:DekstopWPF.Views"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <local:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <local:IntegerRangeValidationRule x:Key="ShipmentIdValidationRule" Min="1" Max="2147483647"/>
+        <local:IntegerRangeValidationRule x:Key="LockerIdValidationRule" Min="1" Max="2147483647"/>
+        <local:EmailValidationRule x:Key="EmailValidationRule" Pattern="^[a-zA-Z0-9.!#$%&amp;'*+/=?^_\{|}~-]+?.[a-zA-Z]{2,}$"/>
+        <local:DoubleRangeValidationRule x:Key="PriceValidationRule" Min="0" Max="1000000"/>
+    </UserControl.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <TextBlock Grid.Row="0" Text="Shipments List" FontSize="24" FontWeight="Bold" Margin="0,0,0,20"/>
+
+        <!-- Search Form -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,20">
+            <TextBox x:Name="SearchIdTextBox" Width="200" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="SearchId" UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <StaticResource ResourceKey="ShipmentIdValidationRule"/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
+            <Button Content="Search" Width="100" Click="SearchButton_Click"/>
+        </StackPanel>
+
+        <!-- Create Form (Visible for Admin) -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,20" Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBox x:Name="LockerIdTextBox" Width="100" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="NewLockerId" UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <StaticResource ResourceKey="LockerIdValidationRule"/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
+            <TextBox x:Name="CustomerEmailTextBox" Width="150" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="NewCustomerEmail" UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <StaticResource ResourceKey="EmailValidationRule"/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
+            <ComboBox x:Name="TypeComboBox" Width="100" Margin="0,0,10,0" VerticalAlignment="Center" SelectedIndex="{Binding NewType}">
+                <ComboBoxItem Content="Delivery"/>
+                <ComboBoxItem Content="Sending"/>
+            </ComboBox>
+            <TextBox x:Name="PriceTextBox" Width="100" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="NewPrice" UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <StaticResource ResourceKey="PriceValidationRule"/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
+            <Button Content="Add" Width="80" Click="CreateButton_Click"/>
+        </StackPanel>
+
+        <!-- Shipments DataGrid -->
+        <DataGrid x:Name="ShipmentsDataGrid" Grid.Row="3" AutoGenerateColumns="False" ItemsSource="{Binding Shipments}" IsReadOnly="False" CanUserAddRows="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Locker ID">
+                    <DataGridTextColumn.Binding>
+                        <Binding Path="LockerId" UpdateSourceTrigger="PropertyChanged">
+                            <Binding.ValidationRules>
+                                <StaticResource ResourceKey="LockerIdValidationRule"/>
+                            </Binding.ValidationRules>
+                        </Binding>
+                    </DataGridTextColumn.Binding>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Customer Email">
+                    <DataGridTextColumn.Binding>
+                        <Binding Path="CustomerEmail" UpdateSourceTrigger="PropertyChanged">
+                            <Binding.ValidationRules>
+                                <StaticResource ResourceKey="EmailValidationRule"/>
+                            </Binding.ValidationRules>
+                        </Binding>
+                    </DataGridTextColumn.Binding>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Inserted At" Binding="{Binding InsertedAt, StringFormat=g}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Picked Up At" Binding="{Binding PickedUpAtDisplay}" IsReadOnly="True"/>
+                <DataGridTemplateColumn Header="Type">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox SelectedIndex="{Binding Type}" IsEnabled="{Binding IsAdmin}">
+                                <ComboBoxItem Content="Delivery"/>
+                                <ComboBoxItem Content="Sending"/>
+                            </ComboBox>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Price">
+                    <DataGridTextColumn.Binding>
+                        <Binding Path="Price" UpdateSourceTrigger="PropertyChanged">
+                            <Binding.ValidationRules>
+                                <StaticResource ResourceKey="PriceValidationRule"/>
+                            </Binding.ValidationRules>
+                        </Binding>
+                    </DataGridTextColumn.Binding>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn Header="Actions">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Update" Margin="5,0" Click="UpdateButton_Click" IsEnabled="{Binding IsAdmin}"/>
+                                <Button Content="Delete" Margin="5,0" Click="DeleteButton_Click" IsEnabled="{Binding IsAdmin}"/>
+                                <Button Content="Pick Up" Margin="5,0" Click="PickUpButton_Click" IsEnabled="{Binding IsAdmin}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Statistics -->
+        <StackPanel Grid.Row="4" Margin="0,20,0,0" Visibility="{Binding HasStatsData, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBlock Text="Locker Shipment Statistics (Last Month)" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
+            <DataGrid AutoGenerateColumns="False" ItemsSource="{Binding StatsData}" IsReadOnly="True" CanUserAddRows="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Locker ID" Binding="{Binding LockerId}"/>
+                    <DataGridTextColumn Header="Sent Count" Binding="{Binding SentCount}"/>
+                    <DataGridTextColumn Header="Picked Up Count" Binding="{Binding PickedUpCount}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </StackPanel>
+    </Grid>
+</UserControl>

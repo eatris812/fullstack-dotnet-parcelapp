@@ -1,0 +1,26 @@
+# Исключаем папки сборки и вывода
+[Bb]in/
+[Ob]j/
+out/
+
+# Исключаем файлы пользовательских настроек Visual Studio
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+
+# Исключаем временные файлы .NET
+.cache/
+project.lock.json
+project.fragment.lock.json
+
+# Исключаем секреты и локальные настройки
+appsettings.Development.json
+appsettings.Local.json
+
+# Исключаем локальную базу данных SQLite (если не хочешь заливать её)
+*.sqlite
+*.sqlite-journal
+
+# Исключаем логи
+*.log
